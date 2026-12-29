@@ -1,0 +1,17 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Project War Room</title><meta name="robots" content="noindex,nofollow"><meta name="referrer" content="no-referrer">
+<style>*{box-sizing:border-box}html,body{margin:0;height:100%;background:#0b1522;color:#e8ecf1;font:16px/1.5 "Segoe UI",system-ui,sans-serif}iframe{position:fixed;inset:0;width:100%;height:100%;border:0}
+form{max-width:360px;margin:0 auto;padding:28vh 20px 0;display:grid;gap:12px}h1{font-size:26px;margin:0}p{margin:0;color:#9fb0c2}input,button{font:inherit;padding:11px 13px;border-radius:7px;border:1px solid #35485c;background:#14202e;color:inherit;width:100%}button{background:#cba24a;color:#14202e;font-weight:700;border:0;cursor:pointer}#m{min-height:24px;color:#ff8a6b}:focus-visible{outline:2px solid #5cb3cb;outline-offset:2px}</style></head><body>
+<form id="f" hidden><h1>Project War Room</h1><p>Enter the team passcode to open the dashboard.</p><label for="pw">Passcode</label><input id="pw" type="password" autocomplete="current-password" required><button>Open</button><p id="m" role="status"></p></form>
+<script>
+const $=i=>document.getElementById(i),K='wr-pass';let cur='',pass='';
+const b=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0)),get=()=>{try{return localStorage.getItem(K)}catch{return null}},put=v=>{try{v?localStorage.setItem(K,v):localStorage.removeItem(K)}catch{}};
+async function open_(p){const d=await(await fetch('data.json?t='+Date.now(),{cache:'no-store'})).json();if(d.v===cur)return;
+ const k=await crypto.subtle.importKey('raw',new TextEncoder().encode(p),'PBKDF2',false,['deriveKey']);
+ const key=await crypto.subtle.deriveKey({name:'PBKDF2',salt:b(d.s),iterations:600000,hash:'SHA-256'},k,{name:'AES-GCM',length:256},false,['decrypt']);
+ const h=new TextDecoder().decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:b(d.i)},key,b(d.c)));
+ const f=document.createElement('iframe');f.title='Project War Room';f.allow='fullscreen';f.srcdoc=h;document.querySelectorAll('iframe').forEach(x=>x.remove());$('f').hidden=true;document.body.append(f);cur=d.v;pass=p}
+async function go(p,typed){try{await open_(p);put(p)}catch(e){$('f').hidden=false;$('m').textContent=e.name==='OperationError'?(put(null),typed?'That passcode is not correct.':'The passcode has changed. Enter the new one.'):'The dashboard could not be loaded. Check the connection and try again.'}}
+$('f').onsubmit=e=>{e.preventDefault();$('m').textContent='Opening…';go($('pw').value.trim(),true)};
+const m=location.hash.match(/k=([\w-]+)/);if(m)history.replaceState(null,'',location.pathname);const p0=m?m[1]:get();p0?go(p0):$('f').hidden=false;
+setInterval(()=>pass&&open_(pass).catch(()=>{}),300000);
+</script></body></html>
